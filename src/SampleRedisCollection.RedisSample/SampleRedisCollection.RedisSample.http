@@ -1,0 +1,6 @@
+﻿@SampleRedisCollection.RedisSample_HostAddress = http://localhost:5080
+
+GET {{SampleRedisCollection.RedisSample_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

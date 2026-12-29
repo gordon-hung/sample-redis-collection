@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <PackageReference Include="AspNetCore.HealthChecks.Redis" Version="9.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+    <PackageReference Include="Scalar.AspNetCore" Version="3.6.0" />
+    <PackageReference Include="StackExchange.Redis" Version="3.6.0" />
+    <PackageReference Include="Swashbuckle.AspNetCore.ReDoc" Version="11.0.1" />
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SampleRedisCollection.RedisHash\SampleRedisCollection.RedisHash.csproj" />
+    <ProjectReference Include="..\SampleRedisCollection.RedisList\SampleRedisCollection.RedisList.csproj" />
+    <ProjectReference Include="..\SampleRedisCollection.RedisSet\SampleRedisCollection.RedisSet.csproj" />
+    <ProjectReference Include="..\SampleRedisCollection.RedisSortedSet\SampleRedisCollection.RedisSortedSet.csproj" />
+    <ProjectReference Include="..\SampleRedisCollection.RedisString\SampleRedisCollection.RedisString.csproj" />
+  </ItemGroup>
+
+</Project>
