@@ -1,6 +1,6 @@
 # sample-redis-collection
 
-[![.NET](https://github.com/gordon-hung/sample-redis-collection/actions/workflows/dotnet.yml/badge.svg)](https://github.com/gordon-hung/sample-redis-collection/actions/workflows/dotnet.yml) [![codecov](https://codecov.io/github/gordon-hung/sample-redis-collection/graph/badge.svg)](https://codecov.io/github/gordon-hung/sample-redis-collection)
+[![.NET](https://github.com/gordon-hung/sample-redis-collection/actions/workflows/dotnet.yml/badge.svg)](https://github.com/gordon-hung/sample-redis-collection/actions/workflows/dotnet.yml) [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/gordon-hung/sample-redis-collection) [![codecov](https://codecov.io/github/gordon-hung/sample-redis-collection/graph/badge.svg)](https://codecov.io/github/gordon-hung/sample-redis-collection)
 
 **English** | [繁體中文](README.zh-TW.md)
 
