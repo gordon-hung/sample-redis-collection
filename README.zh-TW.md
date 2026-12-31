@@ -1,6 +1,6 @@
 # sample-redis-collection
 
-[![.NET](https://github.com/gordon-hung/sample-redis-collection/actions/workflows/dotnet.yml/badge.svg)](https://github.com/gordon-hung/sample-redis-collection/actions/workflows/dotnet.yml) [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue)](https://deepwiki.com/gordon-hung/sample-redis-collection) [![codecov](https://codecov.io/github/gordon-hung/sample-redis-collection/graph/badge.svg)](https://codecov.io/github/gordon-hung/sample-redis-collection)
+[![.NET](https://github.com/gordon-hung/sample-redis-collection/actions/workflows/dotnet.yml/badge.svg)](https://github.com/gordon-hung/sample-redis-collection/actions/workflows/dotnet.yml) [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue)](https://deepwiki.com/gordon-hung/sample-redis-collection) [![codecov](https://codecov.io/github/gordon-hung/sample-redis-collection/graph/badge.svg)](https://codecov.io/github/gordon-hung/sample-redis-collection) [![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=gordon-hung_sample-redis-collection&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=gordon-hung_sample-redis-collection)
 
 [English](README.md) | **繁體中文**
 
