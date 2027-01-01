@@ -22,40 +22,7 @@ public class RedisSortedSetController : ControllerBase
 			cancellationToken: HttpContext.RequestAborted)
 			.ConfigureAwait(false);
 
-		if (redisValues.Length == 0)
-		{
-			return null; // 如果找不到該用戶，則返回 null
-		}
-
-		UserModel? user = default;
-		if (redisValues.Length > 0)
-		{
-			foreach (var value in redisValues.Select((redisValue, index) => new
-			{
-				RedisValue = redisValue,
-				Index = index
-			}))
-			{
-				var candidate = JsonSerializer.Deserialize<UserModel>(value.RedisValue!.ToString()!);
-
-				if (candidate is null)
-				{
-					continue;
-				}
-
-				if (candidate.Account.Equals(account, StringComparison.OrdinalIgnoreCase))
-				{
-					user = candidate;
-					break;
-				}
-			}
-		}
-
-		return user is null
-			? null
-			: new UserViewModel(
-				Account: user.Account,
-				Name: user.Name);
+		return UserEntry.Find(redisValues, account)?.ToViewModel(); // 如果找不到該用戶，則返回 null
 	}
 
 	[HttpPost()]
@@ -64,32 +31,14 @@ public class RedisSortedSetController : ControllerBase
 		[FromBody] UserAddViewModel source)
 	{
 		var key = string.Concat(typeof(RedisSortedSetController).Name);
-
 		var redisValues = await utility.SortedSetRangeByRankAsync(
 			key: key,
 			cancellationToken: HttpContext.RequestAborted)
 			.ConfigureAwait(false);
 
-		if (redisValues.Length > 0)
+		if (UserEntry.Find(redisValues, source.Account) is not null)
 		{
-			foreach (var value in redisValues.Select((redisValue, index) => new
-			{
-				RedisValue = redisValue,
-				Index = index
-			}))
-			{
-				var user = JsonSerializer.Deserialize<UserModel>(value.RedisValue!.ToString()!);
-
-				if (user is null)
-				{
-					continue;
-				}
-
-				if (user.Account.Equals(source.Account, StringComparison.OrdinalIgnoreCase))
-				{
-					throw new ArgumentException(source.Account);
-				}
-			}
+			throw new ArgumentException(source.Account);
 		}
 
 		await utility.SortedSetAddAsync(key,
@@ -109,29 +58,14 @@ public class RedisSortedSetController : ControllerBase
 		string account)
 	{
 		var key = string.Concat(typeof(RedisSortedSetController).Name);
-
 		var redisValues = await utility.SortedSetRangeByRankAsync(
 			key: key,
 			cancellationToken: HttpContext.RequestAborted)
 			.ConfigureAwait(false);
 
-		if (redisValues.Length > 0)
+		if (UserEntry.Find(redisValues, account) is { } entry)
 		{
-			foreach (var redisValue in redisValues)
-			{
-				var user = JsonSerializer.Deserialize<UserModel>(redisValue!.ToString()!);
-
-				if (user is null)
-				{
-					continue;
-				}
-
-				if (user.Account.Equals(account, StringComparison.OrdinalIgnoreCase))
-				{
-					await utility.SortedSetRemoveAsync(key, redisValue).ConfigureAwait(false);
-					break;
-				}
-			}
+			await utility.SortedSetRemoveAsync(key, entry.Value).ConfigureAwait(false);
 		}
 	}
 
@@ -142,45 +76,26 @@ public class RedisSortedSetController : ControllerBase
 		[FromBody] UserUpdateViewModel source)
 	{
 		var key = string.Concat(typeof(RedisSortedSetController).Name);
-
 		var redisValues = await utility.SortedSetRangeByRankAsync(
 			key: key,
 			cancellationToken: HttpContext.RequestAborted)
 			.ConfigureAwait(false);
 
-		UserModel? user = default;
-		double? score = default;
-		if (redisValues.Length > 0)
-		{
-			foreach (var redisValue in redisValues)
-			{
-				var candidate = JsonSerializer.Deserialize<UserModel>(redisValue.ToString()!);
+		var entry = UserEntry.Find(redisValues, account) ?? throw new ArgumentException(account);
 
-				if (candidate is null)
-				{
-					continue;
-				}
+		var score = await utility.SortedSetScoreAsync(key, entry.Value).ConfigureAwait(false);
+		await utility.SortedSetRemoveAsync(key, entry.Value).ConfigureAwait(false);
 
-				if (candidate.Account.Equals(account, StringComparison.OrdinalIgnoreCase))
-				{
-					score = await utility.SortedSetScoreAsync(key, redisValue).ConfigureAwait(false);
-					await utility.SortedSetRemoveAsync(key, redisValue).ConfigureAwait(false);
-					user = candidate;
-					break;
-				}
-			}
-		}
-
-		if (user is null || !score.HasValue)
+		if (!score.HasValue)
 		{
 			throw new ArgumentException(account);
 		}
 
-		user.Name = source.Name;
+		entry.User.Name = source.Name;
 
 		await utility.SortedSetAddAsync(
 			key,
-			JsonSerializer.Serialize(user),
+			JsonSerializer.Serialize(entry.User),
 			score.Value,
 			cancellationToken: HttpContext.RequestAborted)
 			.ConfigureAwait(false);

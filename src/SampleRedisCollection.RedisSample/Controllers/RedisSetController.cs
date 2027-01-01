@@ -22,40 +22,7 @@ public class RedisSetController : ControllerBase
 			cancellationToken: HttpContext.RequestAborted)
 			.ConfigureAwait(false);
 
-		if (redisValues.Length == 0)
-		{
-			return null; // 如果找不到該用戶，則返回 null
-		}
-
-		UserModel? user = default;
-		if (redisValues.Length > 0)
-		{
-			foreach (var value in redisValues.Select((redisValue, index) => new
-			{
-				RedisValue = redisValue,
-				Index = index
-			}))
-			{
-				var candidate = JsonSerializer.Deserialize<UserModel>(value.RedisValue!.ToString()!);
-
-				if (candidate is null)
-				{
-					continue;
-				}
-
-				if (candidate.Account.Equals(account, StringComparison.OrdinalIgnoreCase))
-				{
-					user = candidate;
-					break;
-				}
-			}
-		}
-
-		return user is null
-			? null
-			: new UserViewModel(
-				Account: user.Account,
-				Name: user.Name);
+		return UserEntry.Find(redisValues, account)?.ToViewModel(); // 如果找不到該用戶，則返回 null
 	}
 
 	[HttpPost()]
@@ -64,32 +31,14 @@ public class RedisSetController : ControllerBase
 		[FromBody] UserAddViewModel source)
 	{
 		var key = string.Concat(typeof(RedisSetController).Name);
-
 		var redisValues = await utility.SetMembersAsync(
 			key: key,
 			cancellationToken: HttpContext.RequestAborted)
 			.ConfigureAwait(false);
 
-		if (redisValues.Length > 0)
+		if (UserEntry.Find(redisValues, source.Account) is not null)
 		{
-			foreach (var value in redisValues.Select((redisValue, index) => new
-			{
-				RedisValue = redisValue,
-				Index = index
-			}))
-			{
-				var user = JsonSerializer.Deserialize<UserModel>(value.RedisValue!.ToString()!);
-
-				if (user is null)
-				{
-					continue;
-				}
-
-				if (user.Account.Equals(source.Account, StringComparison.OrdinalIgnoreCase))
-				{
-					throw new ArgumentException(source.Account);
-				}
-			}
+			throw new ArgumentException(source.Account);
 		}
 
 		await utility.SetAddAsync(key,
@@ -108,29 +57,14 @@ public class RedisSetController : ControllerBase
 		string account)
 	{
 		var key = string.Concat(typeof(RedisSetController).Name);
-
 		var redisValues = await utility.SetMembersAsync(
 			key: key,
 			cancellationToken: HttpContext.RequestAborted)
 			.ConfigureAwait(false);
 
-		if (redisValues.Length > 0)
+		if (UserEntry.Find(redisValues, account) is { } entry)
 		{
-			foreach (var redisValue in redisValues)
-			{
-				var user = JsonSerializer.Deserialize<UserModel>(redisValue!.ToString()!);
-
-				if (user is null)
-				{
-					continue;
-				}
-
-				if (user.Account.Equals(account, StringComparison.OrdinalIgnoreCase))
-				{
-					await utility.SetRemoveAsync(key, redisValue).ConfigureAwait(false);
-					break;
-				}
-			}
+			await utility.SetRemoveAsync(key, entry.Value).ConfigureAwait(false);
 		}
 	}
 
@@ -141,43 +75,20 @@ public class RedisSetController : ControllerBase
 		[FromBody] UserUpdateViewModel source)
 	{
 		var key = string.Concat(typeof(RedisSetController).Name);
-
 		var redisValues = await utility.SetMembersAsync(
 			key: key,
 			cancellationToken: HttpContext.RequestAborted)
 			.ConfigureAwait(false);
 
-		UserModel? user = default;
-		if (redisValues.Length > 0)
-		{
-			foreach (var redisValue in redisValues)
-			{
-				var candidate = JsonSerializer.Deserialize<UserModel>(redisValue.ToString()!);
+		var entry = UserEntry.Find(redisValues, account) ?? throw new ArgumentException(account);
 
-				if (candidate is null)
-				{
-					continue;
-				}
+		await utility.SetRemoveAsync(key, entry.Value, cancellationToken: HttpContext.RequestAborted).ConfigureAwait(false);
 
-				if (candidate.Account.Equals(account, StringComparison.OrdinalIgnoreCase))
-				{
-					await utility.SetRemoveAsync(key, redisValue, cancellationToken: HttpContext.RequestAborted).ConfigureAwait(false);
-					user = candidate;
-					break;
-				}
-			}
-		}
-
-		if (user is null)
-		{
-			throw new ArgumentException(account);
-		}
-
-		user.Name = source.Name;
+		entry.User.Name = source.Name;
 
 		await utility.SetAddAsync(
 			key,
-			JsonSerializer.Serialize(user),
+			JsonSerializer.Serialize(entry.User),
 			cancellationToken: HttpContext.RequestAborted)
 			.ConfigureAwait(false);
 	}

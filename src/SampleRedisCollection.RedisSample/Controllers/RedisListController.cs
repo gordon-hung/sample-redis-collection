@@ -23,40 +23,7 @@ public class RedisListController : ControllerBase
 			cancellationToken: HttpContext.RequestAborted)
 			.ConfigureAwait(false);
 
-		if (redisValues.Length == 0)
-		{
-			return null; // 如果找不到該用戶，則返回 null
-		}
-
-		UserModel? user = default;
-		if (redisValues.Length > 0)
-		{
-			foreach (var value in redisValues.Select((redisValue, index) => new
-			{
-				RedisValue = redisValue,
-				Index = index
-			}))
-			{
-				var candidate = JsonSerializer.Deserialize<UserModel>(value.RedisValue!.ToString()!);
-
-				if (candidate is null)
-				{
-					continue;
-				}
-
-				if (candidate.Account.Equals(account, StringComparison.OrdinalIgnoreCase))
-				{
-					user = candidate;
-					break;
-				}
-			}
-		}
-
-		return user is null
-			? null
-			: new UserViewModel(
-				Account: user.Account,
-				Name: user.Name);
+		return UserEntry.Find(redisValues, account)?.ToViewModel(); // 如果找不到該用戶，則返回 null
 	}
 
 	[HttpPost()]
@@ -65,32 +32,14 @@ public class RedisListController : ControllerBase
 		[FromBody] UserAddViewModel source)
 	{
 		var key = string.Concat(typeof(RedisListController).Name);
-
 		var redisValues = await utility.ListRangeAsync(
 			key: key,
 			cancellationToken: HttpContext.RequestAborted)
 			.ConfigureAwait(false);
 
-		if (redisValues.Length > 0)
+		if (UserEntry.Find(redisValues, source.Account) is not null)
 		{
-			foreach (var value in redisValues.Select((redisValue, index) => new
-			{
-				RedisValue = redisValue,
-				Index = index
-			}))
-			{
-				var user = JsonSerializer.Deserialize<UserModel>(value.RedisValue!.ToString()!);
-
-				if (user is null)
-				{
-					continue;
-				}
-
-				if (user.Account.Equals(source.Account, StringComparison.OrdinalIgnoreCase))
-				{
-					throw new ArgumentException(source.Account);
-				}
-			}
+			throw new ArgumentException(source.Account);
 		}
 
 		await utility.ListRightPushAsync(key,
@@ -109,29 +58,14 @@ public class RedisListController : ControllerBase
 		string account)
 	{
 		var key = string.Concat(typeof(RedisListController).Name);
-
 		var redisValues = await utility.ListRangeAsync(
 			key: key,
 			cancellationToken: HttpContext.RequestAborted)
 			.ConfigureAwait(false);
 
-		if (redisValues.Length > 0)
+		if (UserEntry.Find(redisValues, account) is { } entry)
 		{
-			foreach (var redisValue in redisValues)
-			{
-				var user = JsonSerializer.Deserialize<UserModel>(redisValue!.ToString()!);
-
-				if (user is null)
-				{
-					continue;
-				}
-
-				if (user.Account.Equals(account, StringComparison.OrdinalIgnoreCase))
-				{
-					await utility.ListRemoveAsync(key, redisValue).ConfigureAwait(false);
-					break;
-				}
-			}
+			await utility.ListRemoveAsync(key, entry.Value).ConfigureAwait(false);
 		}
 	}
 
@@ -142,49 +76,19 @@ public class RedisListController : ControllerBase
 		[FromBody] UserUpdateViewModel source)
 	{
 		var key = string.Concat(typeof(RedisListController).Name);
-
 		var redisValues = await utility.ListRangeAsync(
 			key: key,
 			cancellationToken: HttpContext.RequestAborted)
 			.ConfigureAwait(false);
 
-		UserModel? user = default;
-		int index = 0;
-		if (redisValues.Length > 0)
-		{
-			foreach (var value in redisValues.Select((redisValue, index) => new
-			{
-				RedisValue = redisValue,
-				Index = index
-			}))
-			{
-				var candidate = JsonSerializer.Deserialize<UserModel>(value.RedisValue!.ToString()!);
+		var entry = UserEntry.Find(redisValues, account) ?? throw new ArgumentException(account);
 
-				if (candidate is null)
-				{
-					continue;
-				}
-
-				if (candidate.Account.Equals(account, StringComparison.OrdinalIgnoreCase))
-				{
-					index = value.Index;
-					user = candidate;
-					break;
-				}
-			}
-		}
-
-		if (user is null)
-		{
-			throw new ArgumentException(account);
-		}
-
-		user.Name = source.Name;
+		entry.User.Name = source.Name;
 
 		await utility.ListSetByIndexAsync(
 			key,
-			index,
-			JsonSerializer.Serialize(user),
+			entry.Index,
+			JsonSerializer.Serialize(entry.User),
 			cancellationToken: HttpContext.RequestAborted)
 			.ConfigureAwait(false);
 	}

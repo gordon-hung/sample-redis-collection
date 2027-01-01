@@ -39,6 +39,8 @@ Routes are lowercase (`LowercaseUrls = true`). Each controller has the same four
 
 `{type}` is `string`, `hash`, `list`, `set` or `sortedset`.
 
+Lists, sets and sorted sets keep every user under one key, so their controllers read all values and pick the user with `Models/UserEntry`. The Redis commands of each type stay in its own controller.
+
 ## About Redis
 
 Redis (REmote DIctionary Server) is an open-source, high-performance key-value database, commonly used as a cache or message broker. It supports strings, hashes, lists, sets and sorted sets, which makes it versatile for many kinds of data.

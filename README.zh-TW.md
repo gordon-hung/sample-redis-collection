@@ -39,6 +39,8 @@ builder.Services.AddSingleton<IRedisClientFactory, RedisClientFactory>()
 
 `{type}` 為 `string`、`hash`、`list`、`set` 或 `sortedset`。
 
+List、Set 與 Sorted Set 把所有使用者存在同一個 key，因此這三個 controller 會讀出全部的值，再用 `Models/UserEntry` 找出使用者；各型別的 Redis 指令仍保留在自己的 controller。
+
 ## 關於 Redis
 
 Redis（REmote DIctionary Server）是開源、高效能的鍵值資料庫，常用於快取或訊息代理。它支援 String、Hash、List、Set 與 Sorted Set，能靈活處理各種資料。
